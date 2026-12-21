@@ -19,6 +19,14 @@ as failure. Install the binary in `~/.semrel/plugins/` or anywhere on your
 
 ## Installation
 
+```sh
+semrel plugin install @semrel/condition-generic
+```
+
+This installs the binary from the registry and records its checksums in
+`.semrel.lock`. See the [plugin documentation] for configuration, prerequisites,
+and dry-run behavior.
+
 ### Binary
 
 ```bash
@@ -84,3 +92,5 @@ blocked at the first failing command. For backward compatibility, if
 ## License
 
 Apache-2.0
+
+[plugin documentation]: https://www.semrel.io/plugins/conditions/condition-generic/
