@@ -6,9 +6,16 @@
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/SemRels/condition-generic/badge)](https://scorecard.dev/viewer/?uri=github.com/SemRels/condition-generic)
 [![REUSE status](https://api.reuse.software/badge/github.com/SemRels/condition-generic)](https://api.reuse.software/info/github.com/SemRels/condition-generic)
 
-Runs one or more shell commands and passes only when every configured command exits successfully.
+Runs one or more shell commands and passes only when every configured command
+exits successfully.
 
-This plugin is distributed as the standalone Go binary `semrel-plugin-condition-generic`. Semrel executes the binary as a subprocess, provides plugin configuration through `SEMREL_PLUGIN_*` environment variables, provides release context through `SEMREL_*` environment variables, reads standard output, and treats exit code `0` as success and any non-zero exit code as failure. Install the binary in `~/.semrel/plugins/` or anywhere on your `$PATH`.
+This plugin is distributed as the standalone Go binary
+`semrel-plugin-condition-generic`. Semrel executes the binary as a subprocess,
+provides plugin configuration through `SEMREL_PLUGIN_*` environment variables,
+provides release context through `SEMREL_*` environment variables, reads
+standard output, and treats exit code `0` as success and any non-zero exit code
+as failure. Install the binary in `~/.semrel/plugins/` or anywhere on your
+`$PATH`.
 
 ## Installation
 
@@ -20,13 +27,15 @@ go install github.com/SemRels/condition-generic/cmd/plugin@latest
 
 ### Docker
 
-Pre-built, multi-platform images (linux/amd64, linux/arm64) are published to the GitHub Container Registry on every release:
+Pre-built, multi-platform images (linux/amd64, linux/arm64) are published to the
+GitHub Container Registry on every release:
 
 ```bash
 docker pull ghcr.io/semrels/condition-generic:latest
 ```
 
-Images are signed with [cosign](https://github.com/sigstore/cosign) and include a full SBOM attestation. Verify the signature:
+Images are signed with [cosign](https://github.com/sigstore/cosign) and include
+a full SBOM attestation. Verify the signature:
 
 ```bash
 cosign verify ghcr.io/semrels/condition-generic:latest \
@@ -49,7 +58,10 @@ plugins:
 
 ## Options
 
-Every option can be set as an entry under `args` in `.semrel.yaml`. semrel passes each entry to the plugin as the environment variable shown in the table, so you can also set that variable directly (for example in your CI environment) instead of using `args`.
+Every option can be set as an entry under `args` in `.semrel.yaml`. semrel
+passes each entry to the plugin as the environment variable shown in the table,
+so you can also set that variable directly (for example in your CI environment)
+instead of using `args`.
 
 | Argument | Environment variable | Required | Description | Default |
 | --- | --- | --- | --- | --- |
@@ -63,7 +75,11 @@ This plugin does not consume any `SEMREL_*` release context variables directly.
 
 ## Example behavior
 
-Semrel executes each configured command before releasing. If every non-empty command line exits with 0 the pipeline continues; otherwise the release is blocked at the first failing command. For backward compatibility, if `SEMREL_PLUGIN_COMMAND` is not configured, the plugin falls back to comparing `SEMREL_PLUGIN_ENV_VAR` against `SEMREL_PLUGIN_ENV_VALUE`.
+Semrel executes each configured command before releasing. If every non-empty
+command line exits with 0 the pipeline continues; otherwise the release is
+blocked at the first failing command. For backward compatibility, if
+`SEMREL_PLUGIN_COMMAND` is not configured, the plugin falls back to comparing
+`SEMREL_PLUGIN_ENV_VAR` against `SEMREL_PLUGIN_ENV_VALUE`.
 
 ## License
 
