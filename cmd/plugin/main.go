@@ -26,8 +26,14 @@ func run(getenv func(string) string, stderr io.Writer) int {
 }
 
 func runWithStdout(getenv func(string) string, stdout, stderr io.Writer) int {
+	return runWithCommandEnv(getenv, nil, stdout, stderr)
+}
+
+// runWithCommandEnv runs the condition; commandEnv is the environment of user
+// commands (nil inherits the plugin process environment).
+func runWithCommandEnv(getenv func(string) string, commandEnv []string, stdout, stderr io.Writer) int {
 	_, _ = fmt.Fprintf(stderr, "plugin_schema_version=%d\n", pluginSchemaVersion)
-	c := plugin.NewWithEnv(getenv)
+	c := plugin.NewWithEnv(getenv).WithCommandEnv(commandEnv)
 	err := c.Check()
 	if getenv("SEMREL_DRY_RUN") == "true" {
 		if err != nil {

@@ -79,6 +79,11 @@ environment variable.
 
 This plugin does not consume any `SEMREL_*` release context variables directly.
 
+User commands run with the plugin's environment plus the release context
+(`SEMREL_VERSION`, `SEMREL_TAG_NAME`, `SEMREL_BRANCH`, `SEMREL_DRY_RUN`, ...) and
+the plugin settings as `SEMREL_PLUGIN_<KEY>`, so a command can check for
+example `test "$SEMREL_BRANCH" = main`.
+
 ## Example behavior
 
 Semrel executes each configured command before releasing. If every non-empty

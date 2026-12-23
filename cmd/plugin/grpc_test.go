@@ -29,6 +29,9 @@ func TestPluginBinary(t *testing.T) {
 
 	t.Run("grpc", func(t *testing.T) {
 		t.Setenv("CONDITION_GENERIC_TEST", "expected")
+		t.Setenv("SEMREL_PLUGIN_FROM_ENV", "process")
+		// The core's legacy guard; user commands must see the release context value.
+		t.Setenv("SEMREL_DRY_RUN", "true")
 		p := sdktest.StartGRPC(t, bin, nil)
 		ctx := context.Background()
 
@@ -80,6 +83,28 @@ func TestPluginBinary(t *testing.T) {
 			"env_var":   "CONDITION_GENERIC_TEST",
 			"env_value": "other",
 		}}); !strings.Contains(resp.GetErrorMessage(), "environment mismatch: CONDITION_GENERIC_TEST") {
+			t.Fatalf("error message = %q", resp.GetErrorMessage())
+		}
+
+		releaseCtx := func(command string) *semrelv1.ReleaseContext {
+			return &semrelv1.ReleaseContext{
+				Version:   "1.4.0",
+				TagPrefix: "v",
+				Branch:    "main",
+				Config:    map[string]string{"command": command, "extra-setting": "configured"},
+			}
+		}
+		if resp := verify(releaseCtx(`test "$SEMREL_VERSION" = 1.4.0
+test "$SEMREL_TAG_NAME" = v1.4.0
+test "$SEMREL_BRANCH" = main
+test "$SEMREL_DRY_RUN" = false
+test "$SEMREL_PLUGIN_EXTRA_SETTING" = configured
+test "$SEMREL_PLUGIN_FROM_ENV" = process
+test "$CONDITION_GENERIC_TEST" = expected
+test -z "${SEMREL_PLUGIN+set}"`)); resp.GetErrorMessage() != "" {
+			t.Fatalf("command did not see the release context: %q", resp.GetErrorMessage())
+		}
+		if resp := verify(releaseCtx(`test "$SEMREL_VERSION" = 2.0.0`)); !strings.Contains(resp.GetErrorMessage(), "command failed") {
 			t.Fatalf("error message = %q", resp.GetErrorMessage())
 		}
 

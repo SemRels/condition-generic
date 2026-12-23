@@ -11,9 +11,11 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"sort"
 	"strings"
 
 	semrelv1 "github.com/SemRels/semrel-api/api/gen/v1"
+	semrelplugin "github.com/SemRels/semrel-api/plugin"
 	"github.com/SemRels/semrel-api/sdk"
 )
 
@@ -33,7 +35,7 @@ func (s *conditionServer) VerifyConditions(_ context.Context, req *semrelv1.Veri
 	getenv := sdk.Getenv(req.GetCtx())
 
 	var stdout, stderr bytes.Buffer
-	code := runWithStdout(getenv, &stdout, io.MultiWriter(s.stderr, &stderr))
+	code := runWithCommandEnv(getenv, commandEnv(req.GetCtx()), &stdout, io.MultiWriter(s.stderr, &stderr))
 
 	resp := &semrelv1.VerifyConditionsResponse{
 		Report: &semrelv1.ExecutionReport{
@@ -45,6 +47,44 @@ func (s *conditionServer) VerifyConditions(_ context.Context, req *semrelv1.Veri
 		resp.ErrorMessage = failureMessage(code, stderr.String())
 	}
 	return resp, nil
+}
+
+// releaseContextEnvKeys are the release-context variables user commands get
+// from the ReleaseContext only, never from the plugin process environment.
+var releaseContextEnvKeys = map[string]bool{
+	sdk.EnvCurrentVersion: true, sdk.EnvVersion: true, sdk.EnvTagName: true, sdk.EnvNextVersion: true,
+	sdk.EnvBump: true, sdk.EnvTagPrefix: true, sdk.EnvChangelog: true, sdk.EnvBranch: true,
+	sdk.EnvDryRun: true, sdk.EnvPackageName: true, sdk.EnvPackagePath: true, sdk.EnvCommits: true,
+	sdk.EnvCommitHashes: true, sdk.EnvContributors: true, sdk.EnvRepositoryURL: true, sdk.EnvPhase: true,
+}
+
+// commandEnv builds the environment of user commands like the legacy protocol
+// did: the plugin process environment overlaid with the release context and
+// the plugin settings as SEMREL_PLUGIN_<KEY> (config wins over the process
+// environment). The go-plugin magic cookie is dropped so semrel plugins
+// started by user commands do not try to serve gRPC.
+func commandEnv(rc *semrelv1.ReleaseContext) []string {
+	overlay := sdk.EnvFromContext(rc)
+	env := make([]string, 0, len(os.Environ())+len(overlay))
+	for _, kv := range os.Environ() {
+		key, _, _ := strings.Cut(kv, "=")
+		if key == semrelplugin.HandshakeConfig.MagicCookieKey || releaseContextEnvKeys[key] {
+			continue
+		}
+		if _, ok := overlay[key]; ok {
+			continue
+		}
+		env = append(env, kv)
+	}
+	keys := make([]string, 0, len(overlay))
+	for key := range overlay {
+		keys = append(keys, key)
+	}
+	sort.Strings(keys)
+	for _, key := range keys {
+		env = append(env, key+"="+overlay[key])
+	}
+	return env
 }
 
 // dryRunSummary turns the "decision: ...\nreason: ..." dry-run output into a
