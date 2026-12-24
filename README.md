@@ -110,8 +110,7 @@ condition fails.
 
 This plugin speaks only the semrel gRPC plugin protocol
 ([ADR-001](https://github.com/SemRels/semrel/blob/main/docs/adr/ADR-001-grpc-plugin-transport.md),
-hashicorp/go-plugin). It requires a semrel core with gRPC plugin support
-([SemRels/semrel#432](https://github.com/SemRels/semrel/pull/432)); the legacy
+hashicorp/go-plugin). It requires semrel 0.33.0 or later; the legacy
 env/stdout/exit-code protocol is no longer supported. Running the binary
 directly prints a hint and exits with code 2; `plugin --version` prints the
 plugin version.
