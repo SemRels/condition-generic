@@ -33,6 +33,8 @@ jobs:
         uses: jdx/mise-action@186c1e6956aee58542de6e7351b962c1cfdb5f59 # v5
 
       - name: Build release binary
+        env:
+          VERSION: ${{ github.ref_name }}
         run: task build:all
 
       - name: Generate checksum manifest
